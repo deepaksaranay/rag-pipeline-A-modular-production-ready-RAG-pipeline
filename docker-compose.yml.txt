@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+  # -----------------------------------------------------------------------
+  # ChromaDB vector store
+  # -----------------------------------------------------------------------
+  chromadb:
+    image: ghcr.io/chroma-core/chroma:0.5.3
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      CHROMA_SERVER_AUTH_CREDENTIALS_FILE: ""
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # -----------------------------------------------------------------------
+  # RAG API
+  # -----------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./data:/data
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      RAG__VECTOR_STORE__HOST: chromadb
+    depends_on:
+      chromadb:
+        condition: service_healthy
+
+volumes:
+  chroma_data:

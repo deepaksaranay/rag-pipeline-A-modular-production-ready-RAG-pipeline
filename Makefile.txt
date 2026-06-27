@@ -1,0 +1,43 @@
+.PHONY: install dev-install test coverage lint format type-check clean docker-up docker-down
+
+install:
+	poetry install --without dev
+
+dev-install:
+	poetry install
+	pre-commit install
+
+test:
+	pytest tests/ -v -m "not integration"
+
+integration-test:
+	pytest tests/ -v --integration
+
+coverage:
+	pytest tests/ -v -m "not integration" --cov=src --cov-report=html --cov-report=term-missing
+	@echo "Open htmlcov/index.html to view the coverage report."
+
+lint:
+	ruff check src/ tests/
+	black --check src/ tests/
+
+format:
+	black src/ tests/
+	ruff check --fix src/ tests/
+
+type-check:
+	mypy src/
+
+clean:
+	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+	find . -type f -name "*.pyc" -delete
+	rm -rf .coverage htmlcov/ .mypy_cache/ .ruff_cache/
+
+docker-up:
+	docker-compose up -d
+
+docker-down:
+	docker-compose down
+
+ingest:
+	python -m src.ingestion.ingest --source $(SOURCE) --collection $(COLLECTION)
